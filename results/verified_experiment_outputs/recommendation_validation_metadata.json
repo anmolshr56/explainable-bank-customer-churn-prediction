@@ -1,0 +1,45 @@
+{
+  "dataset": "Churn_Modelling.csv",
+  "rows": 10000,
+  "features_used": [
+    "CreditScore",
+    "Geography",
+    "Gender",
+    "Age",
+    "Tenure",
+    "Balance",
+    "NumOfProducts",
+    "HasCrCard",
+    "IsActiveMember",
+    "EstimatedSalary"
+  ],
+  "target": "Exited",
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true
+  },
+  "holdout_caveat": "This fixed holdout has been used in earlier model comparisons. Outputs are retrospective/descriptive and are not an independent confirmatory evaluation.",
+  "threshold": 0.55,
+  "holdout_rows_audited": 2000,
+  "predicted_churn_cases": 489,
+  "predicted_churn_fraction": 0.2445,
+  "risk_level_counts": {
+    "Below threshold": 1511,
+    "High": 273,
+    "Medium": 216
+  },
+  "primary_recommendation_counts": {
+    "Routine engagement monitoring": 1511,
+    "Engagement outreach": 245,
+    "Targeted retention review": 80,
+    "Product portfolio review": 65,
+    "Priority retention review": 54,
+    "Relationship-focused service": 38,
+    "Early relationship support": 7
+  },
+  "shap_scale": "Raw-margin SHAP values from TreeExplainer on the fitted XGBoost estimator",
+  "recommendation_quality_note": "This is a heuristic rule-consistency audit on a previously used holdout. The updated action rules require a positive SHAP contribution in the top three positive drivers and at least 10% of positive SHAP mass; balance actions also require balance > 0. Scores below the decision threshold are labelled 'Below threshold'. These are design heuristics, not human validation or evidence of causal churn reduction.",
+  "review_template_rows": 60,
+  "script_version": "recommendation_validation_v6"
+}

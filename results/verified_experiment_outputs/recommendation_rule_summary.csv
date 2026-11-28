@@ -1,0 +1,12 @@
+Risk_Level,Primary_Recommendation_ID,Cases,Mean_Model_Score,Actual_Churn_Rate,Mean_Displayed_Recommendations,Cases_With_SHAP_Linked_Rule,Holdout_Fraction
+Below threshold,Routine engagement monitoring,1511,0.19640659962544707,0.08537392455327597,1.0,0,0.7555
+High,Early relationship support,2,0.8289973735809326,0.5,1.0,2,0.001
+High,Engagement outreach,144,0.88004195317626,0.7291666666666666,1.0347222222222223,144,0.072
+High,Priority retention review,54,0.8440497517585754,0.6296296296296297,1.0,0,0.027
+High,Product portfolio review,62,0.9628666254781908,0.9516129032258065,1.2580645161290323,62,0.031
+High,Relationship-focused service,11,0.8194549354639921,0.5454545454545454,1.2727272727272727,11,0.0055
+Medium,Early relationship support,5,0.6658058762550354,0.2,1.0,5,0.0025
+Medium,Engagement outreach,101,0.652814528729656,0.36633663366336633,1.0495049504950495,101,0.0505
+Medium,Product portfolio review,3,0.6246147950490316,0.0,1.6666666666666667,3,0.0015
+Medium,Relationship-focused service,27,0.6439210904969109,0.3333333333333333,1.2962962962962963,27,0.0135
+Medium,Targeted retention review,80,0.6405659154057503,0.325,1.0,0,0.04

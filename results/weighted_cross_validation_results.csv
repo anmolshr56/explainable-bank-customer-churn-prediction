@@ -1,0 +1,4 @@
+Model,Accuracy_Mean,Accuracy_STD,Precision_Mean,Recall_Mean,F1_Mean,ROC_AUC_Mean,PR_AUC_Mean
+Logistic Regression (Weighted),0.7078,0.0114,0.3798,0.6859,0.4887,0.7662,0.4569
+Random Forest (Weighted),0.8416,0.0067,0.6155,0.5926,0.6036,0.8501,0.6546
+XGBoost (Weighted),0.8196,0.006,0.5445,0.7006,0.6125,0.8605,0.6934

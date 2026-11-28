@@ -1,0 +1,6 @@
+{
+    "threshold": 0.55,
+    "model": "XGBoost",
+    "class_weighting": "scale_pos_weight",
+    "random_state": 42
+}

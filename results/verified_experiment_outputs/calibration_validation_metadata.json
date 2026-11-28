@@ -1,0 +1,32 @@
+{
+  "dataset": "Churn_Modelling.csv",
+  "rows": 10000,
+  "columns": 14,
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true
+  },
+  "primary_evaluation": "5-fold outer CV on 80% training partition; each calibration model uses 5-fold inner CV within the outer training partition",
+  "methods": [
+    "Raw_Weighted_XGBoost",
+    "Sigmoid_Calibrated",
+    "Isotonic_Calibrated"
+  ],
+  "calibration_method_selection": {
+    "primary_metric": "mean outer-fold Brier_Score (lower is better)",
+    "tie_breaker": "mean outer-fold Log_Loss (lower is better)",
+    "selected_method": "Isotonic_Calibrated",
+    "holdout_used_for_selection": false
+  },
+  "ece_definition": "Expected calibration error with 10 fixed-width probability bins (0.0-1.0)",
+  "important_holdout_caveat": "The fixed 20% split has been used in earlier model-comparison work in this project. This script does not use holdout results to select a calibrator, but holdout outputs must be described as supplementary/retrospective, not as a pristine independent confirmatory evaluation.",
+  "versions": {
+    "python": "3.12.10",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1"
+  },
+  "runtime_seconds": 78.17
+}

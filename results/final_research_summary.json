@@ -1,0 +1,24 @@
+{
+    "Dataset": "Churn_Modelling.csv",
+    "Dataset_Size": "10,000 rows \u00d7 14 columns",
+    "Training_Size": 8000,
+    "Testing_Size": 2000,
+    "Target": "Exited",
+    "Models_Compared": [
+        "Logistic Regression",
+        "Random Forest",
+        "XGBoost",
+        "Artificial Neural Network"
+    ],
+    "Final_Model": "XGBoost",
+    "Final_Model_Type": "Class-weighted XGBoost",
+    "Decision_Threshold": 0.55,
+    "Final_Accuracy": 0.83,
+    "Final_Precision": 0.5685,
+    "Final_Recall": 0.683,
+    "Final_F1": 0.6205,
+    "Final_ROC_AUC": 0.8611,
+    "Final_PR_AUC": 0.7068,
+    "XAI_Method": "SHAP",
+    "Recommendation_Method": "Transparent rule-based retention recommendations"
+}

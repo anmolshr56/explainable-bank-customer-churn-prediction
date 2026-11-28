@@ -1,0 +1,42 @@
+{
+  "dataset": "Churn_Modelling.csv",
+  "rows": 10000,
+  "columns": 14,
+  "target": "Exited",
+  "train_test_split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratify": true
+  },
+  "cv": {
+    "type": "StratifiedKFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "cv_operating_threshold": 0.5,
+  "conditions": [
+    "Unweighted",
+    "Weighted"
+  ],
+  "models_evaluated": [
+    "Logistic Regression",
+    "Random Forest",
+    "XGBoost",
+    "ANN"
+  ],
+  "weighted_xgboost_scale_pos_weight": "Calculated separately from each outer-fold training partition",
+  "preprocessing": "A fresh ColumnTransformer is fitted on each outer-fold training partition only",
+  "holdout_usage": "The fixed 20% holdout was not evaluated or used for selection by this script",
+  "skip_ann": false,
+  "versions": {
+    "python": "3.12.10",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "tensorflow": "2.21.0"
+  },
+  "runtime_seconds": 113.39,
+  "note": "When --skip-ann is used, this is a smoke-test run only and must not be presented as the final four-model comparison."
+}

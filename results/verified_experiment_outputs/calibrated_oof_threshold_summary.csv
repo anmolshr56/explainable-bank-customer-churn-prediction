@@ -1,0 +1,4 @@
+Method,OOF_Selected_Threshold,Selection_Metric,OOF_Precision_at_Selected_Threshold,OOF_Recall_at_Selected_Threshold,OOF_F1_at_Selected_Threshold,OOF_Flagged_Fraction,OOF_Brier_Score,OOF_ROC_AUC,OOF_Average_Precision
+Raw_Weighted_XGBoost,0.55000000,Pooled out-of-fold training F1-score,0.58167116,0.66196319,0.61922525,0.23187500,0.12809840,0.85937548,0.69179109
+Sigmoid_Calibrated,0.35000000,Pooled out-of-fold training F1-score,0.59770774,0.63987730,0.61807407,0.21812500,0.10574770,0.85931803,0.69027958
+Isotonic_Calibrated,0.30000000,Pooled out-of-fold training F1-score,0.59315376,0.64846626,0.61957796,0.22275000,0.10409515,0.85822375,0.68803151
