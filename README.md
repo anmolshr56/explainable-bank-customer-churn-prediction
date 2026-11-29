@@ -317,4 +317,4 @@ The inference application uses the saved model pipeline and its input schema. It
 ## Project Authors
 
 - **Anmol Sharma** — [GitHub](https://github.com/anmolshr56)
-- **Akansha Singh** — [GitHub](https://github.com/akanksha572005singh-cloud)
+- **Akanksha Singh** — [GitHub](https://github.com/akanksha572005singh-cloud)
