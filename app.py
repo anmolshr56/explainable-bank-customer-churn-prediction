@@ -1,670 +1,340 @@
-import json
-from pathlib import Path
+"""Interactive review of fictional profiles and the archived threshold experiment."""
 
-import joblib
-import numpy as np
 import pandas as pd
-import shap
 import streamlit as st
-import matplotlib.pyplot as plt
+from engine import EXAMPLES, HIGH, MODELS, ROOT, SPEC, example, explanation, review
+from visuals import pdf_report, waterfall
 
-from recommendations import generate_recommendations, risk_band
-
-
-# =========================================================
-# PAGE CONFIGURATION
-# =========================================================
-
-st.set_page_config(
-    page_title="Explainable Bank Customer Churn Prediction",
-    page_icon="📊",
-    layout="wide"
-)
-
-# Prevent long decision labels (especially "Below threshold") from being clipped.
+st.set_page_config(page_title="Bank churn | Profile review", page_icon="◈", layout="wide")
 st.markdown(
-    """<style>
-    div[data-testid="stMetricValue"] {
-        font-size: clamp(1.25rem, 2.0vw, 2.15rem);
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-    </style>""",
+    """
+<style>
+.block-container {max-width:1190px;padding-top:3.3rem;padding-bottom:2rem}
+[data-testid="stVerticalBlockBorderWrapper"],div[data-testid="stVerticalBlock"][data-border="true"] {
+ background:#fff;border-color:#d9e4e9;border-radius:16px}
+.probabilities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 0}
+.estimate {padding:12px 16px;border:1px solid #d9e4e9;border-radius:12px;background:#f7fafc}
+.estimate.selected {background:#edf9f6;border-color:#62b8a8}
+.estimate .name {font-size:.94rem;font-weight:650;color:#15364b}
+.estimate .active {font-size:.67rem;font-weight:710;letter-spacing:.06em;color:#016556}
+.estimate .value {font-size:1.88rem;letter-spacing:-.03em;font-weight:700;color:#14354b}
+.estimate.selected .value {color:#006458}
+.estimate .basis {color:#415b6e;font-size:.8rem;line-height:1.32}
+@media(max-width:530px){.probabilities{gap:8px}.estimate{padding:10px}.estimate .value{font-size:1.6rem}
+.estimate .row{gap:3px}.estimate .active{font-size:.58rem}.estimate .name{font-size:.86rem}}
+.study {letter-spacing:.14em;font-size:.73rem;font-weight:730;color:#006d64;margin-top:8px}
+.page-title {font-size:clamp(1.65rem,3vw,2.25rem);font-weight:720;letter-spacing:-.04em;line-height:1.14;
+ margin:7px 0 9px;color:#122f44}
+.panel {font-weight:700;font-size:1.12rem;letter-spacing:-.02em;margin:1px 0 2px}
+.score {background:#113448;border-radius:16px;padding:21px 25px;margin-bottom:14px;color:white}
+.score .eyebrow{font-size:.73rem;font-weight:700;letter-spacing:.11em;color:#a9dcd9}
+.score .big{font-size:2.55rem;line-height:1.2;font-weight:650;letter-spacing:-.04em}
+.score .percent{color:#80e6d1;font-size:2.05rem;font-weight:650;line-height:1.45}
+.score .hint{color:#e1f1f4;font-size:.85rem;line-height:1.4;margin-top:9px}
+.score .tag{font-size:.88rem;background:#d5f3ec;color:#0c514b;border-radius:7px;
+ padding:5px 11px;font-weight:650}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scale{position:relative;height:7px;background:#537081;margin:15px 0 8px;border-radius:10px}
+.scale .bar{background:#69d9c6;height:100%;border-radius:10px}
+.scale .tick{position:absolute;width:2px;top:-4px;bottom:-4px;background:white}
+.small{font-size:.77rem;color:#c0d7df}
+[data-testid="stMetricValue"] {font-size:1.6rem}
+</style>""",
     unsafe_allow_html=True,
 )
 
 
-# =========================================================
-# PROJECT PATHS
-# =========================================================
-
-BASE_DIR = Path(__file__).resolve().parent
-
-MODEL_PATH = BASE_DIR / "models" / "final_xgb_pipeline.joblib"
-THRESHOLD_PATH = BASE_DIR / "models" / "decision_threshold.json"
+def heading(s):
+    st.markdown(f'<div class="panel">{s}</div>', unsafe_allow_html=True)
 
 
-# =========================================================
-# LOAD MODEL
-# =========================================================
-
-@st.cache_resource
-def load_model():
-    return joblib.load(MODEL_PATH)
+def load_case(label):
+    for field, value in example(label).items():
+        st.session_state[field] = value
 
 
-# =========================================================
-# LOAD DECISION THRESHOLD
-# =========================================================
-
-@st.cache_resource
-def load_threshold():
-
-    with open(THRESHOLD_PATH, "r") as file:
-        config = json.load(file)
-
-    return float(config["threshold"])
-
-
-# =========================================================
-# INPUT DOMAIN (from the training dataset schema)
-# =========================================================
-
-# The inference app does not need the raw training CSV. Keeping the input
-# schema here allows the app to run without redistributing the source dataset.
-GEOGRAPHY_OPTIONS = ["France", "Germany", "Spain"]
-GENDER_OPTIONS = ["Female", "Male"]
-INPUT_RANGES = {
-    "CreditScore": (350.0, 850.0),
-    "Age": (18.0, 92.0),
-    "Tenure": (0, 10),
-    "Balance": (0.0, 250898.09),
-    "NumOfProducts": (1, 4),
-    "EstimatedSalary": (11.58, 199992.48),
-}
-
-
-# =========================================================
-# LOAD PROJECT RESOURCES
-# =========================================================
-
-model_pipeline = load_model()
-selected_threshold = load_threshold()
-
-
-# =========================================================
-# EXTRACT PREPROCESSOR AND MODEL
-# =========================================================
-
-preprocessor = model_pipeline.named_steps["preprocessor"]
-xgb_model = model_pipeline.named_steps["model"]
-
-
-# =========================================================
-# SHAP EXPLAINER
-# =========================================================
-
-@st.cache_resource
-def load_explainer():
-    return shap.TreeExplainer(xgb_model)
-
-
-explainer = load_explainer()
-
-
-# =========================================================
-# HEADER
-# =========================================================
-
-st.title("Bank Customer Churn Prediction")
-st.caption("An Explainable Framework for Bank Customer Churn Prediction: Calibration Analysis, Threshold Selection, and Retention Decision Support")
-
-st.write(
-    "Predict customer churn risk, understand the main contributing "
-    "factors, and generate transparent retention recommendations."
-)
-
-st.divider()
-
-
-# =========================================================
-# CUSTOMER INPUT SECTION
-# =========================================================
-
-st.subheader("Customer Information")
-
-col1, col2 = st.columns(2)
-
-
-# =========================================================
-# LEFT COLUMN
-# =========================================================
-
-with col1:
-
-    geography = st.selectbox("Geography", GEOGRAPHY_OPTIONS)
-
-    gender = st.selectbox("Gender", GENDER_OPTIONS)
-
-    credit_score = st.number_input(
-        "Credit Score",
-        min_value=INPUT_RANGES["CreditScore"][0],
-        max_value=INPUT_RANGES["CreditScore"][1],
-        value=650.0,
-        step=1.0,
-    )
-
-    age = st.number_input(
-        "Age",
-        min_value=INPUT_RANGES["Age"][0],
-        max_value=INPUT_RANGES["Age"][1],
-        value=40.0,
-        step=1.0,
-    )
-
-    tenure = st.number_input(
-        "Tenure (years)",
-        min_value=INPUT_RANGES["Tenure"][0],
-        max_value=INPUT_RANGES["Tenure"][1],
-        value=5,
-        step=1,
+def number(key, label):
+    floating = key in ("Balance", "EstimatedSalary")
+    cast = float if floating else int
+    lo, hi = map(cast, SPEC["bounds"][key])
+    return st.number_input(
+        label,
+        lo,
+        hi,
+        value=None,
+        step=100.0 if floating else 1,
+        key=key,
+        help=f"Observed range {lo:,} to {hi:,}.",
     )
 
 
-# =========================================================
-# RIGHT COLUMN
-# =========================================================
-
-with col2:
-
-    balance = st.number_input(
-        "Balance",
-        min_value=INPUT_RANGES["Balance"][0],
-        max_value=INPUT_RANGES["Balance"][1],
-        value=75000.0,
-        step=1000.0,
-    )
-
-    num_of_products = st.number_input(
-        "Number of Products",
-        min_value=INPUT_RANGES["NumOfProducts"][0],
-        max_value=INPUT_RANGES["NumOfProducts"][1],
-        value=1,
-        step=1,
-    )
-
-    has_cr_card = st.selectbox(
-        "Has Credit Card",
-        [0, 1],
-        format_func=lambda x:
-        "Yes" if x == 1 else "No"
-    )
-
-    is_active_member = st.selectbox(
-        "Is Active Member",
-        [0, 1],
-        format_func=lambda x:
-        "Yes" if x == 1 else "No"
-    )
-
-    estimated_salary = st.number_input(
-        "Estimated Salary",
-        min_value=INPUT_RANGES["EstimatedSalary"][0],
-        max_value=INPUT_RANGES["EstimatedSalary"][1],
-        value=100000.0,
-        step=1000.0,
-    )
+def profile_panel():
+    with st.container(border=True):
+        heading("Customer profile")
+        st.caption("Load an example or edit any field to update the review.")
+        for col, name in zip(st.columns(3), EXAMPLES):
+            col.button(name, width="stretch", on_click=load_case, args=(name,))
+        a, b = st.columns(2)
+        with a:
+            st.selectbox("Geography", SPEC["categorical"]["Geography"], key="Geography")
+            number("Age", "Age (years)")
+            number("Tenure", "Tenure (years)")
+            st.selectbox(
+                "Active member",
+                [0, 1],
+                format_func=lambda i: ["No", "Yes"][i],
+                key="IsActiveMember",
+            )
+        with b:
+            st.selectbox("Gender", SPEC["categorical"]["Gender"], key="Gender")
+            number("CreditScore", "Credit score")
+            number("NumOfProducts", "Products")
+            st.selectbox(
+                "Credit card", [0, 1], format_func=lambda i: ["No", "Yes"][i], key="HasCrCard"
+            )
+        number("Balance", "Balance")
+        number("EstimatedSalary", "Estimated salary")
+        st.caption("Amounts use the original dataset units. No currency is assumed.")
+    return {k: st.session_state[k] for k in SPEC["columns"]}
 
 
-# =========================================================
-# INPUT DATAFRAME
-# =========================================================
-
-input_data = pd.DataFrame({
-    "CreditScore": [credit_score],
-    "Geography": [geography],
-    "Gender": [gender],
-    "Age": [age],
-    "Tenure": [tenure],
-    "Balance": [balance],
-    "NumOfProducts": [num_of_products],
-    "HasCrCard": [has_cr_card],
-    "IsActiveMember": [is_active_member],
-    "EstimatedSalary": [estimated_salary]
-})
-
-
-# =========================================================
-# PREDICT BUTTON
-# =========================================================
-
-st.divider()
-
-predict_button = st.button(
-    "Predict Churn Risk",
-    type="primary",
-    use_container_width=True
-)
-
-
-# =========================================================
-# MAIN PREDICTION FLOW
-# =========================================================
-
-if predict_button:
-
-    # =====================================================
-    # 1. CHURN PROBABILITY
-    # =====================================================
-
-    churn_probability = float(
-        model_pipeline
-        .predict_proba(input_data)[0, 1]
-    )
-
-
-    # =====================================================
-    # 2. FINAL CLASSIFICATION
-    # =====================================================
-
-    prediction = int(
-        churn_probability >= selected_threshold
-    )
-
-
-    # =====================================================
-    # 3. RISK LEVEL
-    # =====================================================
-
-    risk_level = risk_band(
-        score=churn_probability,
-        decision_threshold=selected_threshold,
-        high_threshold=0.75,
-    )
-
-
-    # =====================================================
-    # 4. PREDICTION RESULT
-    # =====================================================
-
-    st.subheader("Prediction Result")
-
-    result_col1, result_col2, result_col3 = st.columns(3)
-
-
-    with result_col1:
-
-        st.metric(
-            "Churn Score (uncalibrated)",
-            f"{churn_probability * 100:.2f}%"
-        )
-
-
-    with result_col2:
-
-        st.metric(
-            "Risk Level",
-            risk_level
-        )
-
-
-    with result_col3:
-
-        st.metric(
-            "Decision Threshold",
-            f"{selected_threshold:.2f}"
-        )
-
-
-    st.caption(
-        "This score is produced by the raw XGBoost model; probability calibration "
-        "has not been validated for this deployed artifact. The 0.55 threshold is "
-        "the selected classification cutoff from the current out-of-fold grid. "
-        "The 0.75 High band is a display rule, not an independently validated boundary."
-    )
-
-
-    # =====================================================
-    # 5. PREDICTION MESSAGE
-    # =====================================================
-
-    if prediction == 1:
-
-        st.error(
-            "The customer is predicted to be at risk of churn."
-        )
-
+def estimate_card(result, selected):
+    est = result.estimate
+    if est.clipped:
+        basis = "Beyond the fitted range · endpoint estimate"
+    elif est.observations is None:
+        basis = "Between two score groups · interpolated"
     else:
+        basis = f"{est.exits:,} exits in {est.observations:,} records"
+    marker = '<span class="active">SELECTED</span>' if selected else ""
+    state = " selected" if selected else ""
+    return (
+        f'<div class="estimate{state}"><div class="row"><span class="name">'
+        f"{result.model.label}</span>{marker}</div>"
+        f'<div class="value">{est.probability:.2%}</div>'
+        f'<div class="basis">{basis}</div></div>'
+    )
 
-        st.success(
-            "The customer is predicted to be less likely to churn."
+
+def probability_panel(reviews, selected):
+    with st.container(border=True):
+        heading("Calibrated churn probability")
+        cards = "".join(estimate_card(r, key == selected) for key, r in reviews.items())
+        st.markdown(f'<div class="probabilities">{cards}</div>', unsafe_allow_html=True)
+        st.caption(
+            "Estimates for this profile based on historical exit rates at similar scores. The data specify no time horizon."
         )
-
-
-    # =====================================================
-    # 6. SHAP EXPLANATION
-    # =====================================================
-
-    st.divider()
-
-    st.subheader(
-        "Why did the model make this prediction?"
-    )
-
-
-    # -----------------------------------------------------
-    # Transform the input with the trained preprocessor
-    # -----------------------------------------------------
-
-    transformed_input = preprocessor.transform(
-        input_data
-    )
-
-
-    # -----------------------------------------------------
-    # Get processed feature names
-    # -----------------------------------------------------
-
-    feature_names = (
-        preprocessor
-        .get_feature_names_out()
-    )
-
-
-    # -----------------------------------------------------
-    # Calculate SHAP values
-    # -----------------------------------------------------
-
-    shap_values = explainer.shap_values(
-        transformed_input
-    )
-
-
-    # -----------------------------------------------------
-    # Current customer's SHAP values
-    # -----------------------------------------------------
-
-    customer_shap_values = shap_values[0]
-
-
-    # =====================================================
-    # 7. HUMAN-READABLE SHAP FEATURE NAMES
-    # =====================================================
-
-    def make_readable_feature_name(feature_name):
-
-        # -------------------------------------------------
-        # Numerical feature names
-        # -------------------------------------------------
-
-        if feature_name.startswith("numeric__"):
-
-            name = feature_name.replace(
-                "numeric__",
-                ""
+        with st.expander("Why are the percentages different?"):
+            st.write(
+                "The raw score gives extra weight to exits during training. Its percentage is the same number multiplied by 100. "
+                "Only this raw score determines the review flag."
+            )
+            st.write(
+                "For each model, isotonic regression groups similar out-of-fold scores from 8,000 development records. "
+                "Each group uses the share of those records that exited. Between groups, the estimate is interpolated. "
+                "Scores outside the fitted range use the closest endpoint."
+            )
+            st.write(
+                "The estimate describes a group. Even 0% or 100% cannot guarantee an individual outcome."
             )
 
-            readable_names = {
 
-                "CreditScore": "Credit Score",
+def score_panel(result, reviews, selected):
+    cut = result.model.cutoff
+    title = "Flagged for review" if result.flagged else "Below cutoff"
+    st.markdown(
+        f"""
+    <div class="score"><div class="row">
+    <div><div class="eyebrow">RAW CHURN SCORE</div><div class="big">{result.score:.4f}</div></div>
+    <div><div class="eyebrow">SCORE AS %</div><div class="percent">{result.score:.2%}</div></div>
+    <span class="tag">{title}</span></div>
+    <div class="scale"><div class="bar" style="width:{result.score * 100:.4f}%"></div>
+    <div class="tick" style="left:{cut * 100:g}%"></div></div>
+    <div class="row small"><span>0.00</span><span>Review cutoff {cut:.2f} ({cut:.0%})</span><span>1.00</span></div>
+    <div class="hint">{result.model.label} model · {result.band} band &nbsp; / &nbsp; Both numbers above show the raw score. Only the raw score determines the review flag.</div></div>""",
+        unsafe_allow_html=True,
+    )
+    probability_panel(reviews, selected)
+    with st.container(border=True):
+        heading("Suggested review")
+        for entry in result.suggestions:
+            st.markdown(f"**{entry['Recommendation_ID']}**  \n{entry['Recommendation']}")
+            if entry["Positive_Share"] is not None:
+                st.caption(
+                    f"{entry['Trigger']} accounts for {entry['Positive_Share']:.1%} of the positive margin contributions."
+                )
+            elif result.flagged:
+                st.caption("No feature met both the attribution and account conditions.")
+        with st.expander("How the rules work"):
+            st.write(
+                f"At {cut:.2f} or above, the rules consider the three largest positive inputs. "
+                "Each needs at least 10% of the positive total and a matching profile condition. "
+                f"The high band starts at {HIGH:.2f}. These are review conventions. "
+                "No action has been shown to prevent an exit."
+            )
 
-                "Age": "Age",
 
-                "Tenure": "Tenure",
-
-                "Balance": "Balance",
-
-                "NumOfProducts": "Number of Products",
-
-                "HasCrCard": "Has Credit Card",
-
-                "IsActiveMember": "Is Active Member",
-
-                "EstimatedSalary": "Estimated Salary"
+def explore(model_key):
+    active = MODELS[model_key]
+    heading("Holdout comparison")
+    summary = pd.read_csv(ROOT / "reports/audit/model_comparison.csv")
+    selected = summary[summary["default"]].copy()
+    selected["model"] = selected.model.str.title()
+    st.table(
+        selected[["model", "cutoff", "reviews", "tp", "fp", "fn", "precision", "recall", "f1"]]
+        .rename(
+            columns={
+                "model": "Model",
+                "cutoff": "Cutoff",
+                "reviews": "Reviews",
+                "tp": "TP",
+                "fp": "FP",
+                "fn": "FN",
+                "precision": "Precision",
+                "recall": "Recall",
+                "f1": "F1",
             }
-
-            return readable_names.get(
-                name,
-                name
-            )
-
-
-        # -------------------------------------------------
-        # Categorical feature names
-        # -------------------------------------------------
-
-        if feature_name.startswith(
-            "categorical__"
-        ):
-
-            name = feature_name.replace(
-                "categorical__",
-                ""
-            )
-
-
-            # Geography
-            if name.startswith(
-                "Geography_"
-            ):
-
-                country = name.replace(
-                    "Geography_",
-                    ""
-                )
-
-                return (
-                    f"Geography = {country}"
-                )
-
-
-            # Gender
-            if name.startswith(
-                "Gender_"
-            ):
-
-                gender_value = name.replace(
-                    "Gender_",
-                    ""
-                )
-
-                return (
-                    f"Gender = {gender_value}"
-                )
-
-
-            return name
-
-
-        return feature_name
-
-
-    # -----------------------------------------------------
-    # Convert processed names and display original input values
-    # -----------------------------------------------------
-
-    human_feature_names = [make_readable_feature_name(feature) for feature in feature_names]
-    raw_customer = input_data.iloc[0].to_dict()
-
-    def customer_value_for_feature(feature_name):
-        """Map transformed feature name back to an understandable input value."""
-        if feature_name.startswith("numeric__"):
-            source_name = feature_name.replace("numeric__", "", 1)
-            value = raw_customer.get(source_name)
-            if value is None:
-                return "—"
-            try:
-                number = float(value)
-            except (TypeError, ValueError):
-                return str(value)
-            if source_name in {"CreditScore", "Age", "Tenure", "NumOfProducts"}:
-                return f"{number:,.0f}"
-            if source_name in {"Balance", "EstimatedSalary"}:
-                return f"{number:,.2f}"
-            if source_name in {"HasCrCard", "IsActiveMember"}:
-                return "Yes" if number == 1 else "No"
-            return f"{number:,.2f}"
-        if feature_name.startswith("categorical__Geography_"):
-            category = feature_name.replace("categorical__Geography_", "", 1)
-            return "Selected" if str(raw_customer.get("Geography")) == category else "Not selected"
-        if feature_name.startswith("categorical__Gender_"):
-            category = feature_name.replace("categorical__Gender_", "", 1)
-            return "Selected" if str(raw_customer.get("Gender")) == category else "Not selected"
-        return "—"
-
-    customer_input_values = [customer_value_for_feature(feature) for feature in feature_names]
-    customer_shap_values = np.asarray(customer_shap_values, dtype=float).reshape(-1)
-
-    # =====================================================
-    # 8. SHAP EXPLANATION TABLE
-    # =====================================================
-
-    explanation = pd.DataFrame({
-        "Feature": human_feature_names,
-        "Customer value": customer_input_values,
-        "SHAP_Value": customer_shap_values,
-        "Absolute_SHAP": np.abs(customer_shap_values),
-    })
-
-    # -----------------------------------------------------
-    # Sort by absolute SHAP importance
-    # -----------------------------------------------------
-
-    explanation = (
-        explanation
-        .sort_values(
-            "Absolute_SHAP",
-            ascending=False
         )
-        .reset_index(drop=True)
+        .style.format(
+            {"Cutoff": "{:.2f}", "Precision": "{:.3f}", "Recall": "{:.3f}", "F1": "{:.3f}"}
+        )
     )
-
-
-    # =====================================================
-    # 9. TOP CONTRIBUTING FEATURES
-    # =====================================================
-
+    st.caption(
+        "Same 2,000 records, including 407 exits. TP = exits flagged, FP = non-exits flagged, FN = missed exits. This sample was reused."
+    )
+    heading(f"{active.label} · Threshold experiment")
     st.write(
-        "Top contributing features:"
+        "Explore archived out-of-fold predictions for 8,000 development records. "
+        "This control leaves the profile cutoff unchanged."
     )
-
-
-    display_explanation = (
-        explanation.head(8)[["Feature", "Customer value", "SHAP_Value"]]
-        .copy()
-        .rename(columns={"SHAP_Value": "SHAP contribution (raw margin)"})
+    grid = pd.read_csv(ROOT / "reports" / f"{active.report_prefix}_grid.csv")
+    data = grid[grid.Method == "Raw_Weighted_XGBoost"].set_index("Threshold")
+    cut = st.select_slider(
+        "Raw cutoff",
+        options=list(data.index),
+        value=active.cutoff,
+        key=f"grid_{model_key}",
+        format_func=lambda x: f"{x:.2f}",
     )
-    display_explanation["SHAP contribution (raw margin)"] = display_explanation[
-        "SHAP contribution (raw margin)"
-    ].map(lambda value: f"{value:+.4f}")
-
-    # Static HTML table is more reliable when printed/exported to PDF.
-    st.table(display_explanation)
-    st.caption(
-        "Positive SHAP contributions push the model's raw score toward churn; "
-        "negative contributions push it away. These are model-margin contributions, "
-        "not percentage-point changes in churn probability."
-    )
-
-
-    # =====================================================
-    # 10. SHAP WATERFALL PLOT
-    # =====================================================
-
-    shap_explanation = shap.Explanation(
-        values=customer_shap_values,
-        base_values=explainer.expected_value,
-        # Do not label scaled values as though they were original customer inputs.
-        data=None,
-        feature_names=human_feature_names,
-    )
-
-
-    fig, ax = plt.subplots(
-        figsize=(10, 6)
-    )
-
-
-    shap.plots.waterfall(
-
-        shap_explanation,
-
-        max_display=10,
-
-        show=False
-    )
-
-
-    st.pyplot(
-        fig,
-        clear_figure=True
+    row = data.loc[cut]
+    for col, (name, val) in zip(
+        st.columns(4),
+        [
+            ("Reviews", f"{row.TP + row.FP:,.0f}"),
+            ("Precision", f"{row.Precision:.3f}"),
+            ("Recall", f"{row.Recall:.3f}"),
+            ("F1", f"{row.F1:.3f}"),
+        ],
+    ):
+        col.metric(name, val)
+    st.line_chart(
+        data[["Precision", "Recall", "F1"]], color=["#225988", "#AC4822", "#00796E"], height=285
     )
     st.caption(
-        "The waterfall shows feature contributions on the XGBoost raw-margin scale. "
-        "Original customer input values are displayed in the table above."
+        f"At this cutoff the model catches {row.TP:,.0f} exits, misses {row.FN:,.0f} and flags {row.FP:,.0f} non-exits."
     )
-
-
-    plt.close(fig)
-
-
-    # =====================================================
-    # 11. SHAP-SUPPORTED RETENTION RECOMMENDATIONS
-    # =====================================================
-
-    st.divider()
-    st.subheader("Retention Recommendations")
-
-    profile = {
-        "IsActiveMember": is_active_member,
-        "NumOfProducts": num_of_products,
-        "Balance": balance,
-        "Tenure": tenure,
-    }
-    shap_by_feature = {
-        str(row["Feature"]): float(row["SHAP_Value"])
-        for _, row in explanation.iterrows()
-    }
-    recommendation_candidates, _ = generate_recommendations(
-        profile=profile,
-        shap_by_feature=shap_by_feature,
-        prediction=prediction,
-        score=churn_probability,
-        threshold=selected_threshold,
-        high_threshold=0.75,
-    )
-
-    for i, candidate in enumerate(recommendation_candidates[:3], start=1):
-        st.write(f"**{i}. {candidate['Recommendation']}**")
-
-    actionable_support = []
-    for candidate in recommendation_candidates[:3]:
-        value = candidate["SHAP_Value_Raw_Margin"]
-        if pd.notna(value):
-            actionable_support.append({
-                "Action Trigger": candidate["Trigger"],
-                "SHAP contribution (raw margin)": f"{value:+.4f}",
-            })
-
-    if actionable_support:
-        st.caption(
-            "Recommendations are linked to factors with positive contributions "
-            "to the model output under the current heuristic rules."
+    heading(f"{active.label} · Calibration experiment")
+    st.table(
+        pd.read_csv(ROOT / "reports" / f"{active.report_prefix}_calibration.csv")
+        .iloc[:, :6]
+        .replace(
+            {
+                "Raw_Weighted_XGBoost": "Raw",
+                "Sigmoid_Calibrated": "Sigmoid",
+                "Isotonic_Calibrated": "Isotonic",
+            }
         )
-        st.table(pd.DataFrame(actionable_support))
-    else:
-        st.caption(
-            "The recommendation is based on the overall predicted score because "
-            "no additional actionable SHAP factor met the configured criteria."
+        .rename(
+            columns={
+                "Brier_Score": "Brier",
+                "Log_Loss": "Log loss",
+                "ECE_10_Bins": "ECE",
+                "ROC_AUC": "AUC",
+                "Average_Precision": "AP",
+            }
         )
-
-
-    # =====================================================
-    # 17. MODEL INTERPRETATION NOTE
-    # =====================================================
-
-    st.caption(
-        "SHAP values explain how input features contributed to the "
-        "model's prediction. They represent model-based associations "
-        "and should not be interpreted as causal effects."
+        .round(4)
     )
+    st.caption(
+        "Five outer-fold means. Isotonic calibration had the lowest mean Brier score for each model. "
+        "The review cutoffs apply only to raw scores."
+    )
+    heading("Probability estimates on the reused holdout")
+    st.caption(
+        "Each displayed curve was fitted to 8,000 out-of-fold raw scores. These checks use the same 2,000 holdout records for both models."
+    )
+    audit = pd.read_csv(ROOT / "reports/audit/probability_audit.csv")
+    st.table(
+        audit.rename(
+            columns={
+                "model": "Model",
+                "scale": "Scale",
+                "rows": "Records",
+                "brier": "Brier",
+                "ece": "ECE",
+            }
+        ).style.format({"Brier": "{:.4f}", "ECE": "{:.4f}", "Records": "{:,}"})
+    )
+    st.caption(
+        "Lower is better for both metrics. Brier is the mean squared probability error. ECE measures the weighted gap between predictions and observed rates across ten bins."
+    )
+
+
+st.markdown(
+    '<div class="study">RETAIL BANKING &nbsp; / &nbsp; MODEL STUDY</div>'
+    '<div class="page-title">Bank customer churn</div>',
+    unsafe_allow_html=True,
+)
+st.caption(
+    "Research prototype for fictional profiles only. Do not enter real customer data or automate outreach."
+)
+model_key = st.radio(
+    "Choose a fitted model",
+    list(MODELS),
+    format_func=lambda key: (
+        f"{MODELS[key].label} · {MODELS[key].cutoff:.2f} ({MODELS[key].cutoff:.0%})"
+    ),
+    horizontal=True,
+    key="active_model",
+)
+profile, study = st.tabs(["Profile review", "Study results"])
+with profile:
+    if "Age" not in st.session_state:
+        load_case("Case B")
+    left, right = st.columns([0.42, 0.58], gap="medium")
+    with left:
+        record = profile_panel()
+    with right:
+        try:
+            frame = pd.DataFrame([record])
+            reviews = {key: review(frame, key)[0] for key in MODELS}
+            result = reviews[model_key]
+        except (ValueError, TypeError) as exc:
+            st.error(f"Check the profile fields. {exc}")
+        else:
+            score_panel(result, reviews, model_key)
+            with st.container(border=True):
+                heading("What moved the score?")
+                st.caption(
+                    "TreeSHAP shows how inputs raised or lowered the raw margin. These contributions do not identify causes."
+                )
+                st.pyplot(waterfall(result), width="stretch")
+                with st.expander("View all 13 model inputs"):
+                    st.table(
+                        explanation(record, result).style.format(
+                            {"Value": "{:,.2f}", "SHAP (margin)": "{:+.4f}"}
+                        )
+                    )
+                    st.caption(
+                        "Geography and gender use one-hot indicators. A value of 1 means the category applies."
+                    )
+            st.download_button(
+                "Download profile review (PDF)",
+                pdf_report(record, result, reviews),
+                f"profile-review-{model_key}.pdf",
+                "application/pdf",
+                type="primary",
+                width="stretch",
+            )
+with study:
+    explore(model_key)

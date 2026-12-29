@@ -1,0 +1,7 @@
+model,case,score,percentage,band,flagged,primary
+original,Case A,0.38771679997444153,38.77%,Below threshold,False,Routine engagement monitoring
+original,Case B,0.6037608981132507,60.38%,Medium,True,Relationship-focused service
+original,Case C,0.9762429594993591,97.62%,High,True,Product portfolio review
+fresh,Case A,0.35420480370521545,35.42%,Below threshold,False,Routine engagement monitoring
+fresh,Case B,0.5939979553222656,59.40%,Below threshold,False,Routine engagement monitoring
+fresh,Case C,0.9609491229057312,96.09%,High,True,Product portfolio review

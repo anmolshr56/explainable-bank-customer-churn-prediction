@@ -1,4 +1,5 @@
 import unittest
+
 from recommendations import generate_recommendations, risk_band
 
 
@@ -29,7 +30,9 @@ class RecommendationTests(unittest.TestCase):
 
     def test_below_threshold_label_is_not_low_risk_claim(self):
         profile = {"IsActiveMember": 0, "NumOfProducts": 3, "Balance": 80000, "Tenure": 1}
-        candidates, band = generate_recommendations(profile, {"Is Active Member": 2.0}, 0, 0.42, 0.55)
+        candidates, band = generate_recommendations(
+            profile, {"Is Active Member": 2.0}, 0, 0.42, 0.55
+        )
         self.assertEqual(band, "Below threshold")
         self.assertEqual(recommendation_ids(candidates), ["Routine engagement monitoring"])
 

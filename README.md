@@ -9,9 +9,9 @@
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![XGBoost](https://img.shields.io/badge/Model-XGBoost-189FDD)](https://xgboost.readthedocs.io/)
 [![SHAP](https://img.shields.io/badge/Explainability-SHAP-6C3FC5)](https://shap.readthedocs.io/)
-[![Unit Tests](https://img.shields.io/badge/Unit%20Tests-5%20passing-2EA44F)](tests/test_recommendations.py)
+[![Unit Tests](https://img.shields.io/badge/Unit%20Tests-23%20passing-2EA44F)](tests/)
 
-**An explainable machine-learning framework for bank customer churn prediction and retention decision support.**
+**Compare two XGBoost models on the same profile, inspect their churn estimates and see why a case was flagged for review.**
 
 [Live Application](https://explainable-bank-customer-churn-prediction.streamlit.app/) · [GitHub Repository](https://github.com/anmolshr56/explainable-bank-customer-churn-prediction) · [Research Results](#research-results) · [Run Locally](#run-locally)
 
@@ -39,95 +39,112 @@
 
 ## Overview
 
-This research project develops an explainable framework for estimating bank-customer churn risk, analysing the factors behind model outputs, and supporting retention decisions. It brings together a class-weighted XGBoost model, calibration experiments, decision-threshold analysis, SHAP explanations, and rule-based retention recommendations.
+On the same 2,000 historical records, **Original** flagged 489 customers and detected 278 exits. **Fresh** flagged 365 and detected 243. Original identified 35 more exits at the cost of 124 extra reviews and 89 more false alarms.
 
-An interactive Streamlit application demonstrates the prediction and explanation workflow for an individual customer profile.
+The Streamlit application compares two class-weighted XGBoost models trained on the same 8,000 development records. **Original** comes from the first training run. **Fresh** comes from a second run with the same settings. Each has its own decision threshold and calibration curve. The selected model controls the review flag, explanation and suggested follow-up.
 
 ### At a Glance
 
 | | |
 |:--|:--|
-| **Problem** | Binary churn prediction for bank customers (churn rate 20.37%) |
-| **Data** | Bank Customer Churn Modeling dataset: 10,000 records, 14 columns, ten customer attributes after removing identifiers |
-| **Models compared** | Logistic Regression, Random Forest, XGBoost, and an Artificial Neural Network, each with and without class weighting (stratified five-fold cross-validation) |
-| **Selected model** | Class-weighted XGBoost |
-| **Decision threshold** | 0.55, selected from out-of-fold predictions |
-| **Explainability** | SHAP (TreeSHAP), global importance and per-customer explanations |
-| **Decision support** | Deterministic, transparent retention suggestions linked to SHAP drivers |
-| **Interface** | Streamlit application |
+| **Problem** | Binary churn prediction for bank customers (20.37% recorded exits) |
+| **Data** | Bank Turnover Dataset, 10,000 records, 14 columns and ten customer attributes |
+| **Models compared** | Logistic Regression, Random Forest, XGBoost and an Artificial Neural Network, each with and without class weighting |
+| **Selected model** | Class-weighted XGBoost, with two saved fits for comparison |
+| **Decision threshold** | Original **0.55** (default) and Fresh **0.65** on the raw score |
+| **Calibration** | Separate isotonic probability estimates for both fits, displayed side by side |
+| **Explainability** | Exact TreeSHAP contributions for each profile and global feature importance |
+| **Decision support** | Review suggestions based on profile conditions and positive contributions |
+| **Interface** | Streamlit with three fictional profiles, study results and a downloadable PDF review |
 
 ### Research Questions
 
-1. How do four model families compare with and without class weighting?
-2. How does an out-of-fold decision threshold change the performance of the weighted XGBoost model relative to the conventional 0.50?
-3. How do raw, sigmoid-calibrated, and isotonic-calibrated scores compare in reliability?
-4. How can SHAP explanations be linked to transparent, rule-based retention suggestions, and how consistent are the resulting rules?
+1. How does class weighting affect precision and recall across four model families?
+2. Does weighting still improve F1 when weighted and unweighted XGBoost can each select a threshold?
+3. How closely do raw, sigmoid-calibrated and isotonic-calibrated scores match observed exit rates?
+4. How often do the main positive TreeSHAP contributions support a specific review suggestion?
 
 ## Key Features
 
-- **Churn prediction:** class-weighted XGBoost pipeline for customer-level churn-risk scoring.
-- **Model comparison:** four model families evaluated with and without class weighting under stratified five-fold cross-validation.
-- **Calibration analysis:** comparison of raw model scores with sigmoid and isotonic calibration experiments.
-- **Threshold selection:** analysis of decision cutoffs on their corresponding score scales.
-- **Explainability:** SHAP contributions to help interpret the features influencing an individual model output.
-- **Retention decision support:** transparent, rule-based recommendations linked to selected positive SHAP drivers.
-- **Interactive application:** Streamlit interface for customer inputs, prediction results, explanations, and recommendations.
-- **Verifiable design:** unit-tested recommendation logic and a project verification script.
+- **Churn prediction** — Switch between Original and Fresh without re-entering the profile.
+- **Model comparison** — Compare eight training settings across the same five stratified folds.
+- **Calibration analysis** — View each model’s estimated probability alongside the selected raw score and its percentage.
+- **Threshold selection** — Explore 11 cutoffs in the study tab without changing the active review threshold.
+- **Explainability** — Inspect the contribution of each of the 13 encoded inputs to the selected model’s raw margin.
+- **Retention decision support** — See which account conditions and model contributions triggered a suggestion.
+- **Interactive application** — Export a PDF with the selected decision, both estimates, the explanation and the review prompts.
+- **Verifiable design** — Check model files and run 23 automated tests without downloading the dataset.
 
 ## Live Application
 
 **[Launch the Explainable Bank Customer Churn Prediction App](https://explainable-bank-customer-churn-prediction.streamlit.app/)**
 
-The deployed application loads the saved model pipeline included in this repository. Users do not need to upload or provide a training dataset to use the application. If the application has been idle, it may take a short while to start.
+Use fictional profiles only. No dataset upload is needed. An idle Streamlit app may take a moment to start. If the hosted demo shows only one model, [run this release locally](#run-locally) to compare both fits.
 
 ### How to Use the Application
 
-1. Enter the customer attributes: `CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`, `NumOfProducts`, `HasCrCard`, `IsActiveMember`, and `EstimatedSalary`.
-2. Review the model score, the predicted class, and the risk band.
-3. Inspect the SHAP explanation to see which features pushed the model output towards or away from churn.
-4. Read the rule-based retention suggestions linked to the main positive SHAP drivers.
+1. Open **Profile review**. Start with **Case B**, select another example or edit the ten customer attributes.
+2. Under **Choose a fitted model**, switch between **Original · 0.55** and **Fresh · 0.65**. Check the raw score against the selected cutoff.
+3. Compare the two estimates under **Calibrated churn probability**. Expand **Why are the percentages different?** for details.
+4. Read the prompt under **Suggested review** and inspect the chart under **What moved the score?** Choose **Download profile review (PDF)** to save the result.
+5. Open **Study results** to explore the holdout counts, threshold grid and calibration metrics.
+
+| Example | Original raw score | Original calibrated estimate | Fresh raw score | Fresh calibrated estimate |
+|:--|--:|--:|--:|--:|
+| Case A | 0.3877 (38.77%) | 16.31% | 0.3542 (35.42%) | 16.94% |
+| Case B | 0.6038 (60.38%) | 31.71% | 0.5940 (59.40%) | 30.46% |
+| Case C | 0.9762 (97.62%) | 94.40% | 0.9609 (96.09%) | 87.34% |
+
+In **Case B**, 0.6038 and 60.38% express the same raw score. Original flags the case because 0.6038 exceeds 0.55. Its calibrated estimate is **31.71%**, based on 65 exits among 205 development records with similar scores. Fresh scores the same profile at 0.5940, below 0.65, and estimates **30.46%** from 46 exits among 151 records.
 
 ### Risk Bands
 
-| Band | Model score | Note |
-|:--|:--|:--|
-| Below threshold | below 0.55 | Not classified as a churn case |
-| Medium | 0.55 to below 0.75 | Classified as a churn case |
-| High | 0.75 or above | Display boundary only |
+| Band | Original raw score | Fresh raw score | Note |
+|:--|:--|:--|:--|
+| Below threshold | Below 0.55 | Below 0.65 | Routine monitoring |
+| Medium | 0.55 to below 0.75 | 0.65 to below 0.75 | Flagged for review |
+| High | 0.75 or above | 0.75 or above | Flagged for review |
 
-The 0.55 value is the selected decision threshold. The 0.75 value is a display boundary chosen for presentation and has not been optimised or independently validated.
+The app compares the unrounded raw score with the selected cutoff. Both models use 0.75 as a display boundary and for the priority fallback rule. The study did not optimise that boundary.
 
 ## Research Workflow
 
 ```mermaid
-flowchart LR
-    A["Bank Customer Churn dataset<br/>10,000 records"] --> B["Preprocessing and<br/>stratified 80/20 split"]
-    B --> C["Model comparison<br/>LR, RF, XGBoost, ANN<br/>with and without class weighting<br/>5-fold cross-validation"]
-    C --> D["Class-weighted XGBoost"]
-    D --> E["Out-of-fold threshold<br/>selection: 0.55"]
-    D --> F["Calibration experiment<br/>sigmoid and isotonic<br/>not deployed"]
-    E --> G["SHAP explanations"]
-    G --> H["Rule-based retention<br/>recommendations"]
-    H --> I["Streamlit decision-support<br/>application"]
+flowchart TD
+    A["10,000 bank records"] --> B["Stratified split"]
+    B --> C["8,000 development records"]
+    B --> D["2,000 holdout records"]
+    C --> E["Five-fold comparison of four model families"]
+    E --> F["Weighted XGBoost · Original and Fresh"]
+    F --> G["Raw score cutoffs · 0.55 and 0.65"]
+    F --> H["Separate isotonic probability estimates"]
+    F --> I["TreeSHAP contributions"]
+    G --> J["Review flags and suggestions"]
+    I --> J
+    J --> K["Streamlit profile review and PDF"]
+    H --> K
+    D --> L["Retrospective comparison of both fits"]
+    G --> L
+    H --> L
 ```
 
 ## Research Results
 
 ### Dataset and Evaluation Protocol
 
-- **Data:** 10,000 records and 14 columns; 2,037 customers churned (20.37%). `RowNumber`, `CustomerId`, and `Surname` were excluded, leaving ten customer attributes. No missing values or duplicate records were found.
-- **Split:** stratified 80/20 split with random seed 42, giving 8,000 training records and a 2,000-record holdout (407 churners).
-- **Preprocessing:** `Geography` and `Gender` one-hot encoded and the numerical and binary attributes standardised, giving 13 model inputs. All transformations were fitted on training data only.
-- **Validation:** stratified five-fold cross-validation on the training partition.
-- **Metrics:** accuracy, precision, recall, F1-score, ROC-AUC, and Average Precision (reported as PR-AUC in the project artefacts).
+- **Data** — The dataset contains 2,037 exits among 10,000 customers. No records were duplicated and no values were missing. Excluding `RowNumber`, `CustomerId`, `Surname` and the target `Exited` leaves ten attributes.
+- **Split** — A stratified 80/20 split with seed 42 assigned 8,000 records to development and 2,000 to the holdout. The holdout contains 407 exits.
+- **Preprocessing** — Each training partition supplied the scaling parameters for eight numerical and binary inputs. One-hot encoding of `Geography` and `Gender` added five indicators.
+- **Validation** — Each of the five outer folds used 6,400 training records and 1,600 evaluation records. Separate inner folds supported calibration and threshold selection.
+- **Metrics** — Accuracy, precision, recall, F1-score, ROC-AUC and average precision (AP). AP summarises precision across changes in recall.
 
 ### Model Comparison
 
-Five-fold cross-validation results (fold means):
+Mean scores from the [original five-fold comparison](reports/original/cv_summary_results.csv) at a raw decision threshold of 0.50.
 
-| Model | Class weighting | Accuracy | Precision | Recall | F1-score | ROC-AUC | PR-AUC |
+| Model | Class weighting | Accuracy | Precision | Recall | F1-score | ROC-AUC | AP |
 |:--|:--:|--:|--:|--:|--:|--:|--:|
-| Logistic Regression | No | 0.811 | 0.597 | 0.214 | 0.315 | 0.763 | 0.469 |
+| Logistic Regression | No | 0.810 | 0.597 | 0.214 | 0.315 | 0.763 | 0.469 |
 | Random Forest | No | 0.858 | 0.747 | 0.455 | 0.565 | 0.850 | 0.668 |
 | XGBoost | No | 0.862 | 0.749 | 0.486 | 0.589 | 0.863 | 0.698 |
 | Neural Network | No | 0.858 | 0.739 | 0.466 | 0.571 | 0.854 | 0.682 |
@@ -136,60 +153,83 @@ Five-fold cross-validation results (fold means):
 | **XGBoost** | **Yes** | 0.819 | 0.543 | 0.702 | **0.612** | 0.860 | 0.692 |
 | Neural Network | Yes | 0.786 | 0.483 | 0.745 | 0.586 | 0.852 | 0.676 |
 
-Key observations:
-
-- Class weighting raised recall for every model but lowered precision and accuracy.
-- Weighted XGBoost achieved the highest F1-score among the weighted models (0.6117) with a recall of 0.7018.
-- Class weighting did not improve ranking quality: for XGBoost, ROC-AUC and PR-AUC were 0.8628 and 0.6978 without weighting, and 0.8597 and 0.6923 with it.
+- Class weighting increased recall and reduced precision for all four classifiers.
+- Weighted XGBoost had the highest mean F1 at 0.50 (0.6117). Unweighted XGBoost had the highest average precision (0.6978).
+- In the [nested threshold experiment](reports/rerun/nested_thresholds.csv), each model selected its own cutoff within the training folds. Mean F1 was 0.6196 without class weighting and 0.6147 with weighting.
 
 ### Decision Threshold
 
-Out-of-fold predictions of the weighted XGBoost model were evaluated at thresholds from 0.20 to 0.70 in steps of 0.05. The out-of-fold F1-score peaked at **0.6192 at a threshold of 0.55** (0.6121 at 0.50 and 0.6189 at 0.65). Because the F1-scores between 0.55 and 0.65 are nearly identical, 0.55 should be read as a reasonable operating point rather than a uniquely optimal one. The threshold was fixed before the holdout comparison.
+For each run, every development record received a score from a model trained without that record. We tested cutoffs from 0.20 to 0.70 in steps of 0.05 and chose the one that maximised F1 across all 8,000 out-of-fold scores.
+
+| Fit | F1 at 0.50 | F1 at 0.55 | F1 at 0.65 | Selected cutoff |
+|:--|--:|--:|--:|--:|
+| Original | 0.6121 | **0.6192** | 0.6189 | **0.55** |
+| Fresh | 0.6094 | 0.6130 | **0.6194** | **0.65** |
+
+The [Original](reports/audit/original_grid.csv) and [Fresh](reports/rerun/fresh_grid.csv) grids pool counts before calculating F1. The model comparison above averages the five individual F1 scores. These two calculations can give slightly different values.
 
 ### Holdout Performance
 
-The recorded holdout evaluation for the class-weighted XGBoost model is:
+The table compares both models at the cutoffs selected on development data. Of the 2,000 customers in the holdout, 407 exited and 1,593 stayed.
 
-| Metric | Result |
-|:--|--:|
-| Accuracy | 0.8300 |
-| Precision | 0.5685 |
-| Recall | 0.6830 |
-| F1-score | 0.6205 |
-| ROC-AUC | 0.8611 |
-| PR-AUC | 0.7068 |
-
-These values are reported from the evaluation artefacts maintained with the project and should be interpreted in the context of the documented model-selection and validation procedure.
-
-Comparison of the two thresholds on the holdout:
-
-| Metric | Threshold 0.50 | Threshold 0.55 |
+| Metric | Original at 0.55 | Fresh at 0.65 |
 |:--|--:|--:|
-| Accuracy | 0.8130 | 0.8300 |
-| Precision | 0.5302 | 0.5685 |
-| Recall | 0.7125 | 0.6830 |
-| F1-score | 0.6080 | 0.6205 |
-| Customers flagged | 27.35% | 24.45% |
+| Accuracy | 0.8300 | 0.8570 |
+| Precision | 0.5685 | 0.6658 |
+| Recall | 0.6830 | 0.5971 |
+| F1-score | 0.6205 | 0.6295 |
+| ROC-AUC | 0.8611 | 0.8582 |
+| Average precision | 0.7068 | 0.7071 |
+| Customers flagged | 489 (24.45%) | 365 (18.25%) |
+| True positives | 278 | 243 |
+| False positives | 211 | 122 |
+| False negatives | 129 | 164 |
+| True negatives | 1,382 | 1,471 |
 
-At 0.55, the holdout confusion matrix contains 278 true positives, 211 false positives, 129 false negatives, and 1,382 true negatives. A percentile bootstrap (5,000 resamples) gave 95% confidence intervals of 0.5825 to 0.6564 for the F1-score and 0.6377 to 0.7271 for recall.
+Applying the [same three cutoffs to both fits](reports/audit/model_comparison.csv) separates the effect of changing the threshold from the effect of refitting.
 
-> **Note:** the same 2,000 holdout records were used in earlier model comparisons, so these results are retrospective evidence and not an independent confirmation.
+| Fit | Cutoff | Accuracy | Precision | Recall | F1-score | Flagged |
+|:--|--:|--:|--:|--:|--:|--:|
+| Original | 0.50 | 0.8130 | 0.5302 | 0.7125 | 0.6080 | 547 |
+| Original | 0.55 | 0.8300 | 0.5685 | 0.6830 | 0.6205 | 489 |
+| Original | 0.65 | 0.8535 | 0.6508 | 0.6044 | 0.6268 | 378 |
+| Fresh | 0.50 | 0.8095 | 0.5234 | 0.7150 | 0.6044 | 556 |
+| Fresh | 0.55 | 0.8275 | 0.5628 | 0.6830 | 0.6171 | 494 |
+| Fresh | 0.65 | 0.8570 | 0.6658 | 0.5971 | 0.6295 | 365 |
+
+When we raised the cutoff from 0.55 to 0.65 on Original, the model flagged 111 fewer customers and detected 32 fewer exits. At the same 0.65 cutoff, Fresh flagged 13 fewer customers and detected three fewer exits than Original.
+
+At their selected cutoffs, Fresh exceeded Original by 0.0090 in F1. The [paired 95% bootstrap interval](reports/audit/model_audit.json) from 5,000 resamples ranged from −0.0153 to 0.0320. It includes zero, so the comparison does not establish a clear F1 advantage.
+
+> **Note** — Earlier model comparisons used this holdout. These results are retrospective. An independent evaluation would require new data.
 
 ### Calibration Experiment
 
-Raw weighted XGBoost scores were compared with sigmoid and isotonic calibration using outer five-fold cross-validation:
+We compared raw scores with sigmoid and isotonic calibration across five outer folds for each weighted model. The table reports fold means. The last column gives the cutoff that maximised pooled out-of-fold F1 on each score scale.
 
-| Score variant | Brier score | Log loss | ECE | ROC-AUC | PR-AUC | Best threshold |
-|:--|--:|--:|--:|--:|--:|--:|
-| Raw weighted XGBoost | 0.1281 | 0.4038 | 0.1238 | 0.8597 | 0.6923 | 0.55 |
-| Sigmoid | 0.1057 | 0.3480 | 0.0289 | 0.8597 | 0.6923 | 0.35 |
-| Isotonic | 0.1041 | 0.3481 | 0.0159 | 0.8587 | 0.6775 | 0.30 |
+| Fit | Score variant | Brier score | Log loss | ECE | ROC-AUC | AP | Best cutoff |
+|:--|:--|--:|--:|--:|--:|--:|--:|
+| Original | Raw | 0.1281 | 0.4038 | 0.1238 | 0.8597 | 0.6923 | 0.55 |
+| Original | Sigmoid | 0.1057 | 0.3480 | 0.0289 | 0.8597 | 0.6923 | 0.35 |
+| Original | Isotonic | 0.1041 | 0.3481 | 0.0159 | 0.8585 | 0.6774 | 0.30 |
+| Fresh | Raw | 0.1282 | 0.4040 | 0.1243 | 0.8603 | 0.6928 | 0.65 |
+| Fresh | Sigmoid | 0.1056 | 0.3473 | 0.0290 | 0.8603 | 0.6928 | 0.40 |
+| Fresh | Isotonic | 0.1039 | 0.3455 | 0.0179 | 0.8597 | 0.6749 | 0.35 |
 
-Isotonic calibration gave the lowest Brier score and expected calibration error (ECE) but lowered PR-AUC, and the best out-of-fold F1-scores after threshold search were almost identical (0.6181 to 0.6196). Calibration therefore improved the reliability of the scores rather than the thresholded classification, and the calibrated variants were not deployed.
+Isotonic calibration gave the lowest mean Brier score and expected calibration error (ECE) for both fits. The Brier score measures mean squared error against the exit label. ECE measures the gap between mean scores and observed exit rates across ten equal-width bins, weighted by bin size.
+
+For the application, we fitted a separate isotonic curve to each model’s 8,000 out-of-fold development scores and labels. The curves use no holdout labels. The [display calibration audit](reports/audit/probability_audit.csv) checks these curves on the reused holdout.
+
+| Fit | Raw Brier score | Calibrated Brier score | Raw ECE | Calibrated ECE |
+|:--|--:|--:|--:|--:|
+| Original | 0.1306 | 0.1015 | 0.1361 | 0.0150 |
+| Fresh | 0.1313 | 0.1018 | 0.1364 | 0.0179 |
+
+The calibrated estimates leave every review flag unchanged. The app always uses the selected raw cutoff.
 
 ### Explainability
 
-Global importance is the mean absolute SHAP value over the 2,000 holdout records (raw-margin scale). The most influential features were:
+The [global importance table](reports/audit/importance.csv) ranks inputs by their mean absolute TreeSHAP contribution to **Original** across the 2,000 holdout records. Values are in raw-margin units.
 
 | Rank | Feature | Mean \|SHAP\| |
 |:--:|:--|--:|
@@ -202,77 +242,95 @@ Global importance is the mean absolute SHAP value over the 2,000 holdout records
 
 ### Retention Recommendation Layer
 
-The recommendation layer is deterministic. Only customers with a score of at least 0.55 receive feature-based suggestions. A feature is eligible only if it is among the three largest positive SHAP contributors and supplies at least 10% of the total positive contribution; at most three suggestions are returned, ranked by SHAP contribution.
+For a flagged profile, the app ranks all positive TreeSHAP contributions. A feature must rank in the top three, account for at least 10% of the total positive contribution and meet the corresponding condition below. The app returns up to three suggestions in descending order of contribution.
 
 | Condition | Suggestion |
 |:--|:--|
-| Score below 0.55 | Routine engagement monitoring |
+| Score below the selected cutoff | Routine engagement monitoring |
 | `IsActiveMember` = 0 (eligible) | Engagement outreach |
 | `NumOfProducts` ≥ 3 (eligible) | Product portfolio review |
 | `Balance` > 0 (eligible) | Relationship-focused service |
 | `Tenure` ≤ 2 (eligible) | Early relationship support |
-| No eligible rule, score ≥ 0.75 | Priority retention review |
-| No eligible rule, 0.55 ≤ score < 0.75 | Targeted retention review |
+| Flagged, no eligible rule, score ≥ 0.75 | Priority retention review |
+| Flagged, no eligible rule, score below 0.75 | Targeted retention review |
 
-The layer was audited on all 2,000 holdout records: 1,511 customers (75.55%) fell below the threshold, and of the 489 flagged customers, 355 (72.6%) received a feature-linked suggestion while 134 received a fallback suggestion. Three functional test cases produced the expected suggestions (scores of 38.77%, 60.38%, and 97.62%), and five unit tests cover zero-balance suppression, filtering of very small tenure contributions, SHAP ordering, the below-threshold label, and risk-band boundaries.
-
-These checks show rule coverage and internal consistency. They do not show that a suggestion would change customer behaviour. The 0.75 boundary, the top-three limit, and the 10% requirement are design heuristics, not optimised values.
+The [rule audit](reports/audit/model_audit.json) found a feature-specific suggestion for 355 of 489 Original flags (72.6%) and 279 of 365 Fresh flags (76.4%). The remaining 134 and 86 flags received fallback suggestions. These figures measure how often the rules apply. The dataset provides no evidence that a suggestion prevents churn.
 
 ## Model and Interpretation Notes
 
-- The **deployed application** uses the saved raw class-weighted XGBoost pipeline and a **0.55 decision threshold**. Its displayed score is labelled uncalibrated.
-- The research artefacts separately record calibration experiments. Isotonic calibration was selected in the recorded cross-validation analysis, with a **0.30 threshold on the isotonic-calibrated score scale**. The deployed app does not currently load that calibrated model. The raw and calibrated thresholds are not interchangeable.
-- SHAP contributions are reported on the model's raw-margin scale. They are not percentage-point changes in churn probability and do not establish causation.
-- Retention recommendations are rule-based decision-support suggestions; their causal effect on customer retention has not been established by this project.
+- **Raw score** — The percentage beside the score is the same value multiplied by 100. The review decision uses the unrounded score.
+- **Calibrated probability** — Each estimate reflects the observed exit rate among development records with similar scores. The app interpolates between groups and uses the nearest endpoint outside the fitted range.
+- **TreeSHAP** — Contributions add to the baseline on the model’s raw log-odds scale. They explain how the model scored a profile and do not measure percentage-point changes in churn probability.
+- **Review suggestions** — The 0.75 band boundary, top-three limit and 10% contribution rule are design choices. No intervention trial has validated them.
 
 ## Limitations and Responsible Use
 
-- **Single public dataset:** generalisation across banks, regions, and time periods has not been tested.
-- **Reused holdout:** the holdout results are retrospective and should be confirmed on untouched data.
-- **Uncalibrated score:** the displayed score is a model score and not a validated churn probability.
-- **No outcome data:** customer value, campaign cost, offer acceptance, and retention outcomes are not part of the data, so financial benefit and causal effects cannot be estimated.
-- **Sensitive attributes:** the model uses Age and Gender as inputs. Subgroup recall and false-positive rates differ across groups, which is a descriptive finding and not a complete fairness assessment.
-- **Intended use:** this is a research prototype for decision support. It should not be used for consequential financial decisions or eligibility decisions without institutional review, fairness assessment, monitoring, and governance.
+- **Single public dataset** — The study has no independent bank or later cohort for validation.
+- **Reused holdout** — Prior comparisons used the same 2,000 records. The confidence intervals condition on the fitted models and cutoffs.
+- **Prediction period** — The dataset specifies no common forecast horizon. A historical group rate cannot guarantee an individual outcome.
+- **Intervention outcomes** — The data contain no campaign costs, offer acceptance or retention outcomes. They cannot establish the financial benefit of contacting a customer.
+- **Sensitive attributes** — Age and gender enter the models. [Subgroup recall and false-positive rates](reports/audit/model_groups.csv) vary across groups. The comparisons alone cannot establish fairness.
+- **Intended use** — Use fictional profiles for research and demonstration. Do not enter real customer details or use the app for credit, pricing, eligibility or automated outreach.
 
 ## Technology Stack
 
 | Area | Technologies |
 |:--|:--|
-| Programming language | Python 3.12 |
-| Web application | Streamlit |
-| Machine learning | XGBoost, scikit-learn |
-| Explainability | SHAP |
-| Data processing | pandas, NumPy |
-| Visualisation and model storage | Matplotlib, joblib |
-| Testing | unittest |
+| Programming language | 64-bit Python 3.12 |
+| Web application | Streamlit 1.65.0 |
+| Machine learning | XGBoost 3.4.1 for inference, with scikit-learn and TensorFlow/Keras for research |
+| Explainability | Exact TreeSHAP through XGBoost |
+| Data processing | pandas, NumPy, SciPy |
+| Visualisation and model storage | Matplotlib, XGBoost UBJ models and JSON settings |
+| Testing | Python `unittest`, Streamlit AppTest and GitHub Actions |
 
 ## Repository Structure
 
 ```text
 .
-├── app.py                        # Streamlit application
-├── recommendations.py            # Rule-based retention recommendation logic
-├── requirements.txt              # Pinned dependencies
+├── app.py                         # Streamlit application
+├── engine.py                      # Encoding, model selection and TreeSHAP
+├── calibration.py                 # Calibrated estimates and group counts
+├── recommendations.py             # Review bands and suggestions
+├── visuals.py                     # Contribution plots and PDF reviews
+├── requirements.txt               # Application and test dependencies
+├── research.txt                   # Additional research dependencies
 ├── models/
-│   ├── final_xgb_pipeline.joblib # Saved class-weighted XGBoost pipeline
-│   └── decision_threshold.json   # Decision threshold (0.55)
-├── notebooks/
-│   ├── 01_data_audit.ipynb
-│   └── 02_final_results_freeze.ipynb
-├── results/
-│   ├── evaluation tables and figures
-│   └── verified_experiment_outputs/
+│   ├── churn.ubj                  # Original weighted XGBoost
+│   ├── fresh.ubj                  # Fresh weighted XGBoost
+│   ├── churn.isotonic.json        # Original calibration curve
+│   ├── fresh.isotonic.json        # Fresh calibration curve
+│   ├── transform.json             # Input schema and preprocessing settings
+│   └── SHA256SUMS                 # Model and settings checksums
+├── reports/
+│   ├── original/                  # Original experiment summaries
+│   ├── rerun/                     # Replication and nested threshold results
+│   └── audit/                     # Holdout, probability and rule comparisons
 ├── scripts/
-│   └── verify_project.py         # Project verification script
-├── tests/
-│   └── test_recommendations.py   # Unit tests for the recommendation logic
-└── docs/
-    └── images/
+│   ├── verify_project.py          # Check model files and run all tests
+│   ├── validate_models_cv_export.py
+│   ├── validate_calibration.py
+│   └── nested_thresholds.py
+├── tests/                         # Application, engine, rules and release tests
+├── .github/workflows/test.yml     # Ubuntu and Windows test workflow
+├── .streamlit/config.toml         # Application theme
+├── audit.py                       # Holdout and subgroup checks
+├── compare_models.py              # Matched comparisons at three cutoffs
+├── check_calibration.py           # Display probability checks
+├── check_predictions.py           # Prediction export checks
+├── refit_fresh.py                 # Refit to a separate output file
+├── review_sheet.py                # Private review templates
+├── run_study.py                   # Full research workflow
+├── make_figures.py                # Manuscript figures
+├── REPRODUCIBILITY.md             # Data, methods and output guide
+├── CHANGELOG.md                   # Implementation changes
+├── ACKNOWLEDGMENTS.md             # Project and source credits
+└── PUBLISHING.md                  # Publishing and deployment notes
 ```
 
 ## Run Locally
 
-Use Python 3.12. The dependency versions are pinned in `requirements.txt`.
+Use **64-bit Python 3.12**. Open a terminal in the repository root, where `app.py` and `requirements.txt` are located. The app and tests run without the training CSV, TensorFlow or a separate SHAP installation.
 
 ### Windows PowerShell
 
@@ -280,7 +338,7 @@ Use Python 3.12. The dependency versions are pinned in `requirements.txt`.
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address=127.0.0.1 --browser.serverAddress=localhost
 ```
 
 ### macOS / Linux
@@ -290,29 +348,46 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run app.py --server.address=127.0.0.1 --browser.serverAddress=localhost
 ```
 
 Open the local URL printed by Streamlit, usually `http://localhost:8501`.
 
 ## Run the Checks
 
+Run the verification script from the repository root. It checks the SHA-256 digests in `models/SHA256SUMS` and runs the complete test suite.
+
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe scripts\verify_project.py
 ```
 
-- The unit tests cover the recommendation logic and do not need the dataset.
-- `scripts/verify_project.py` checks the dataset, the stored decision threshold, and the loading and prediction of the saved model. It reads `Churn_Modelling.csv` from the repository root, so place a local copy there first (see [Dataset](#dataset)).
-- Run both commands in the same version-compatible environment used for the application.
+On macOS or Linux, use the activated environment.
+
+```bash
+python scripts/verify_project.py
+```
+
+The 23 tests cover model switching, input validation, calibrated estimates, recommendation rules, all six combinations of model and cutoff, the three example profiles and PDF generation. The [GitHub Actions workflow](.github/workflows/test.yml) runs these checks on Ubuntu and Windows.
+
+To reproduce the research, download the [dataset](#dataset) first. Run the following commands with the virtual environment active. In PowerShell, you can replace `python` with `.\.venv\Scripts\python.exe`.
+
+```bash
+python -m pip install -r research.txt
+python run_study.py
+python make_figures.py
+```
+
+For a shorter check with the dataset, run `python compare_models.py` and `python check_calibration.py`. These commands evaluate the saved models and curves without retraining. See the [reproducibility guide](REPRODUCIBILITY.md) for the full procedure, the [change log](CHANGELOG.md) for implementation details and the [credits](ACKNOWLEDGMENTS.md) for attribution.
 
 ## Dataset
 
-The inference application uses the saved model pipeline and its input schema. It does not load the raw training CSV and does not require a dataset upload from the user. The raw training CSV is not included in this repository. To reproduce the data-audit notebook, place a local copy named `Churn_Modelling.csv` in the repository root.
+The repository contains both fitted models, three fictional examples and aggregate results. For research runs, place the original `Churn_Modelling.csv` beside `app.py`. Keep its row order and file contents unchanged. The research scripts write to `results/` and leave the shipped models intact.
 
-- **Source:** [Bank Customer Churn Modeling (Kaggle)](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling)
-- **Size:** 10,000 records and 14 columns; target column `Exited` (2,037 churners, 20.37%).
-- **Customer attributes used:** `CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`, `NumOfProducts`, `HasCrCard`, `IsActiveMember`, and `EstimatedSalary`.
+- **Source** — [Bank Turnover Dataset by Tarun Sunkaraneni (Kaggle)](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling)
+- **Size** — 10,000 records and 14 columns. The target `Exited` records 2,037 exits (20.37%).
+- **Customer attributes used** — `CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`, `NumOfProducts`, `HasCrCard`, `IsActiveMember` and `EstimatedSalary`.
+
+The public repository excludes the training CSV and individual prediction exports. A fresh run uses the public dataset. Reconstructing the exact saved calibration curves also requires the archived out-of-fold scores in the private local edition.
 
 ## Project Authors
 

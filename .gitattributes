@@ -1,0 +1,6 @@
+*.ubj binary
+*.json text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.csv text eol=lf

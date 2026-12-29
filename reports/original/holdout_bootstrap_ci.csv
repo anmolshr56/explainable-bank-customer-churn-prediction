@@ -1,0 +1,3 @@
+Metric,Point_Estimate,CI_95_Lower,CI_95_Upper,Bootstrap_Replicates
+F1-score,0.620536,0.582545,0.656422,5000
+Recall,0.683047,0.637677,0.727069,5000

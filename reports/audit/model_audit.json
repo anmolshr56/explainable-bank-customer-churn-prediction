@@ -1,0 +1,70 @@
+{
+  "original": {
+    "primary": {
+      "Routine engagement monitoring": 1511,
+      "Engagement outreach": 245,
+      "Priority retention review": 54,
+      "Targeted retention review": 80,
+      "Product portfolio review": 65,
+      "Relationship-focused service": 38,
+      "Early relationship support": 7
+    },
+    "linked": 355,
+    "bands": {
+      "Below threshold": 1511,
+      "Medium": 216,
+      "High": 273
+    },
+    "max_margin_error": 4.854053258895874e-06
+  },
+  "fresh": {
+    "primary": {
+      "Routine engagement monitoring": 1635,
+      "Engagement outreach": 198,
+      "Priority retention review": 50,
+      "Product portfolio review": 62,
+      "Relationship-focused service": 15,
+      "Early relationship support": 4,
+      "Targeted retention review": 36
+    },
+    "linked": 279,
+    "bands": {
+      "Below threshold": 1635,
+      "High": 273,
+      "Medium": 92
+    },
+    "max_margin_error": 6.059184670448303e-06
+  },
+  "overlap": {
+    "both": {
+      "n": 364,
+      "exits": 243
+    },
+    "original_only": {
+      "n": 125,
+      "exits": 35
+    },
+    "fresh_only": {
+      "n": 1,
+      "exits": 0
+    },
+    "neither": {
+      "n": 1510,
+      "exits": 129
+    }
+  },
+  "paired_95_percent": {
+    "original_f1": [
+      0.5825454928413506,
+      0.6564215148188803
+    ],
+    "fresh_f1": [
+      0.5893060009161704,
+      0.6683676748334295
+    ],
+    "fresh_minus_original_f1": [
+      -0.015324875532536744,
+      0.03197169648326205
+    ]
+  }
+}

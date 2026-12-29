@@ -1,0 +1,72 @@
+{
+  "at_055": {
+    "tp": 278,
+    "fp": 211,
+    "fn": 129,
+    "tn": 1382,
+    "precision": 0.5685071574642127,
+    "recall": 0.683046683046683,
+    "f1": 0.6205357142857143,
+    "fpr": 0.13245448838669177
+  },
+  "at_050": {
+    "tp": 290,
+    "fp": 257,
+    "fn": 117,
+    "tn": 1336,
+    "precision": 0.5301645338208409,
+    "recall": 0.7125307125307125,
+    "f1": 0.6079664570230608,
+    "fpr": 0.1613308223477715
+  },
+  "intervals": {
+    "f1": [
+      0.5825454928413506,
+      0.6564215148188803
+    ],
+    "recall": [
+      0.6376774337766848,
+      0.7270694328607172
+    ],
+    "precision": [
+      0.5243857509627728,
+      0.6126349384098544
+    ],
+    "delta_f1": [
+      -0.0009441992320834088,
+      0.025604285357321357
+    ]
+  },
+  "auc": 0.8611153526407763,
+  "ap": 0.7067653025228915,
+  "primary": {
+    "Routine engagement monitoring": 1511,
+    "Engagement outreach": 245,
+    "Priority retention review": 54,
+    "Targeted retention review": 80,
+    "Product portfolio review": 65,
+    "Relationship-focused service": 38,
+    "Early relationship support": 7
+  },
+  "bands": {
+    "Below threshold": 1511,
+    "Medium": 216,
+    "High": 273
+  },
+  "triggers": {
+    "Below decision threshold": 1511,
+    "Is Active Member": 261,
+    "Overall predicted risk": 134,
+    "Balance": 60,
+    "Number of Products": 65,
+    "Tenure": 8
+  },
+  "max_margin_error": 4.854053258895874e-06,
+  "linked_cases": {
+    "top 2, share 10%": 265,
+    "top 3, share 5%": 360,
+    "top 3, share 10%": 355,
+    "top 3, share 15%": 326,
+    "top 4, share 10%": 381
+  }
+}

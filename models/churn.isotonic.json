@@ -1,0 +1,282 @@
+{
+  "model_sha256": "b28b2dca1c965fe7a915e115e12d13146c40c3b1bb97c60dbc2591c0f3deed46",
+  "development_rows": 8000,
+  "groups": [
+    {
+      "min_score": 0.00280144,
+      "max_score": 0.00530918,
+      "records": 6,
+      "exits": 0
+    },
+    {
+      "min_score": 0.00552761,
+      "max_score": 0.01512509,
+      "records": 142,
+      "exits": 1
+    },
+    {
+      "min_score": 0.01528224,
+      "max_score": 0.02400317,
+      "records": 237,
+      "exits": 2
+    },
+    {
+      "min_score": 0.02405551,
+      "max_score": 0.02788331,
+      "records": 102,
+      "exits": 1
+    },
+    {
+      "min_score": 0.02791409,
+      "max_score": 0.0309206,
+      "records": 93,
+      "exits": 1
+    },
+    {
+      "min_score": 0.03098982,
+      "max_score": 0.05674122,
+      "records": 724,
+      "exits": 11
+    },
+    {
+      "min_score": 0.05676597,
+      "max_score": 0.05890269,
+      "records": 55,
+      "exits": 2
+    },
+    {
+      "min_score": 0.05894955,
+      "max_score": 0.07299326,
+      "records": 332,
+      "exits": 14
+    },
+    {
+      "min_score": 0.07301239,
+      "max_score": 0.09957191,
+      "records": 569,
+      "exits": 24
+    },
+    {
+      "min_score": 0.09960757,
+      "max_score": 0.10595583,
+      "records": 113,
+      "exits": 5
+    },
+    {
+      "min_score": 0.10616609,
+      "max_score": 0.11893185,
+      "records": 258,
+      "exits": 14
+    },
+    {
+      "min_score": 0.11897162,
+      "max_score": 0.13743575,
+      "records": 315,
+      "exits": 18
+    },
+    {
+      "min_score": 0.13762355,
+      "max_score": 0.16056979,
+      "records": 349,
+      "exits": 31
+    },
+    {
+      "min_score": 0.16069984,
+      "max_score": 0.18925866,
+      "records": 383,
+      "exits": 35
+    },
+    {
+      "min_score": 0.1893093,
+      "max_score": 0.20668732,
+      "records": 198,
+      "exits": 21
+    },
+    {
+      "min_score": 0.20693919,
+      "max_score": 0.29413262,
+      "records": 820,
+      "exits": 87
+    },
+    {
+      "min_score": 0.29429755,
+      "max_score": 0.34305841,
+      "records": 340,
+      "exits": 50
+    },
+    {
+      "min_score": 0.34332547,
+      "max_score": 0.40270448,
+      "records": 374,
+      "exits": 61
+    },
+    {
+      "min_score": 0.40292761,
+      "max_score": 0.41307354,
+      "records": 61,
+      "exits": 13
+    },
+    {
+      "min_score": 0.4133206,
+      "max_score": 0.50521523,
+      "records": 440,
+      "exits": 97
+    },
+    {
+      "min_score": 0.50527233,
+      "max_score": 0.55418396,
+      "records": 250,
+      "exits": 66
+    },
+    {
+      "min_score": 0.55432516,
+      "max_score": 0.5811429,
+      "records": 113,
+      "exits": 34
+    },
+    {
+      "min_score": 0.58134806,
+      "max_score": 0.59248203,
+      "records": 42,
+      "exits": 13
+    },
+    {
+      "min_score": 0.59308672,
+      "max_score": 0.63981771,
+      "records": 205,
+      "exits": 65
+    },
+    {
+      "min_score": 0.63993788,
+      "max_score": 0.64778024,
+      "records": 31,
+      "exits": 10
+    },
+    {
+      "min_score": 0.6478225,
+      "max_score": 0.66488403,
+      "records": 60,
+      "exits": 23
+    },
+    {
+      "min_score": 0.66508436,
+      "max_score": 0.68568361,
+      "records": 75,
+      "exits": 29
+    },
+    {
+      "min_score": 0.68577486,
+      "max_score": 0.68893051,
+      "records": 15,
+      "exits": 6
+    },
+    {
+      "min_score": 0.68897468,
+      "max_score": 0.77022898,
+      "records": 286,
+      "exits": 128
+    },
+    {
+      "min_score": 0.77037811,
+      "max_score": 0.77097768,
+      "records": 4,
+      "exits": 2
+    },
+    {
+      "min_score": 0.77179354,
+      "max_score": 0.81691629,
+      "records": 168,
+      "exits": 92
+    },
+    {
+      "min_score": 0.81692785,
+      "max_score": 0.83009189,
+      "records": 49,
+      "exits": 27
+    },
+    {
+      "min_score": 0.83009267,
+      "max_score": 0.84899372,
+      "records": 62,
+      "exits": 37
+    },
+    {
+      "min_score": 0.84985268,
+      "max_score": 0.85087854,
+      "records": 5,
+      "exits": 3
+    },
+    {
+      "min_score": 0.85140973,
+      "max_score": 0.8922627,
+      "records": 136,
+      "exits": 87
+    },
+    {
+      "min_score": 0.8928467,
+      "max_score": 0.91081017,
+      "records": 74,
+      "exits": 55
+    },
+    {
+      "min_score": 0.91127092,
+      "max_score": 0.91351187,
+      "records": 8,
+      "exits": 6
+    },
+    {
+      "min_score": 0.91365856,
+      "max_score": 0.92629898,
+      "records": 52,
+      "exits": 40
+    },
+    {
+      "min_score": 0.92655241,
+      "max_score": 0.94532341,
+      "records": 79,
+      "exits": 68
+    },
+    {
+      "min_score": 0.94564492,
+      "max_score": 0.95297062,
+      "records": 50,
+      "exits": 44
+    },
+    {
+      "min_score": 0.95303822,
+      "max_score": 0.96480221,
+      "records": 72,
+      "exits": 64
+    },
+    {
+      "min_score": 0.96482277,
+      "max_score": 0.96664989,
+      "records": 14,
+      "exits": 13
+    },
+    {
+      "min_score": 0.96670204,
+      "max_score": 0.98591471,
+      "records": 125,
+      "exits": 118
+    },
+    {
+      "min_score": 0.98611534,
+      "max_score": 0.98967409,
+      "records": 31,
+      "exits": 30
+    },
+    {
+      "min_score": 0.99009413,
+      "max_score": 0.99439198,
+      "records": 37,
+      "exits": 36
+    },
+    {
+      "min_score": 0.99457991,
+      "max_score": 0.99917489,
+      "records": 46,
+      "exits": 46
+    }
+  ]
+}
