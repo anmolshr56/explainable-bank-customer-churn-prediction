@@ -4,7 +4,7 @@ Run commands from the directory containing app.py. The application needs only re
 
 ## Data and partition
 
-The input is [Bank Turnover Dataset](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling) by Tarun Sunkaraneni. The downloaded CSV matched the supplied file byte for byte. Keep the original file name and row order. The check rejects a re-saved spreadsheet or changed CSV.
+Use the [Bank Turnover Dataset](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling). Keep the original `Churn_Modelling.csv` file and its row order. The verification script checks the file against the SHA-256 digest below. Re-saving the CSV in a spreadsheet can change its contents.
 
 SHA-256 of Churn_Modelling.csv
 

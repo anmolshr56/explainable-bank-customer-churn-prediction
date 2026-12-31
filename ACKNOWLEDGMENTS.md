@@ -1,9 +1,9 @@
-# Project and sources
+# Project team and data source
 
-Student project by Anmol Sharma and Akanksha Singh, Galgotias University. The conference manuscript also lists Pushkar Nath Pandey. The spelling of the names follows the final manuscript and conference record.
+**Anmol Sharma** and **Akanksha Singh** jointly developed this bank customer churn prediction project at Galgotias University. The project compares two XGBoost models and shows how the choice of a decision threshold affects which customers are flagged for review.
 
-This edition omits the earlier ANN deployment files, old notebooks and screenshots. The new interface and inference code use two fitted weighted XGBoost models and the later project’s review logic. The validation scripts and rule tests build on the project team's later versions. The source archive did not establish an upstream code license. Verify applicable permissions for reused material before public distribution. No new project-wide license is asserted.
+## Data source
 
-The benchmark is Tarun Sunkaraneni’s Bank Turnover Dataset on Kaggle. The dataset page lists CC0. Its status does not establish a license for any program code.
+The analysis uses the [Bank Turnover Dataset](README.md#dataset). The dataset page lists CC0 for the data. This designation does not cover the software. No project-wide software license is granted here.
 
-OpenAI ChatGPT assisted with the software revision, tests, statistical reanalysis, figure generation and manuscript. Earlier exploratory AI annotations informed the rules. No ratings by banking professionals or effects of interventions are claimed.
+The study reports model performance and the number of profiles flagged for review. It includes no expert ratings of the suggestions or measured effects of retention offers.

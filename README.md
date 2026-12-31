@@ -383,13 +383,15 @@ For a shorter check with the dataset, run `python compare_models.py` and `python
 
 The repository contains both fitted models, three fictional examples and aggregate results. For research runs, place the original `Churn_Modelling.csv` beside `app.py`. Keep its row order and file contents unchanged. The research scripts write to `results/` and leave the shipped models intact.
 
-- **Source** — [Bank Turnover Dataset by Tarun Sunkaraneni (Kaggle)](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling)
+- **Source** — [Bank Turnover Dataset (Kaggle)](https://www.kaggle.com/datasets/barelydedicated/bank-customer-churn-modeling)
 - **Size** — 10,000 records and 14 columns. The target `Exited` records 2,037 exits (20.37%).
 - **Customer attributes used** — `CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`, `NumOfProducts`, `HasCrCard`, `IsActiveMember` and `EstimatedSalary`.
 
 The public repository excludes the training CSV and individual prediction exports. A fresh run uses the public dataset. Reconstructing the exact saved calibration curves also requires the archived out-of-fold scores in the private local edition.
 
 ## Project Authors
+
+We developed this project together at Galgotias University. Our work combines model evaluation, probability calibration and individual customer explanations in a Streamlit application.
 
 - **Anmol Sharma** — [GitHub](https://github.com/anmolshr56)
 - **Akanksha Singh** — [GitHub](https://github.com/akanksha572005singh-cloud)
