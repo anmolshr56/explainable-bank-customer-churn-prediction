@@ -20,3 +20,19 @@ results/
 *.eml
 .DS_Store
 Thumbs.db
+
+# Local credentials and private correspondence
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.msg
+*.pst
+*.mbox
+*.7z
+
+# Individual reviews and training exports
+case_audit.csv
+review_template.csv

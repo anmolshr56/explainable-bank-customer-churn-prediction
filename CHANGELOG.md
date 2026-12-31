@@ -1,4 +1,9 @@
-# Changes to the eight-step project
+# Project changes
+
+## GitHub release · 31 December 2026
+
+- Updated the publishing instructions for the existing repository. Added ignore rules for local credentials, correspondence and individual review exports.
+- Kept the application, model files, calibration curves, decision cutoffs and published results unchanged.
 
 ## Conference release · 30 December 2026
 
@@ -34,6 +39,6 @@ The weighted XGBoost trees, training statistics, category order, 0.55 review cut
 - Added nested threshold selection with and without class weighting, matched-capacity lists, Wilson intervals, a paired interval for the F1 difference, and a new geographic breakdown. New exports preserve 17 significant digits.
 - Added cross-platform test configuration in the publishing package. The local package includes a Windows launcher, row-level evidence for verification and the benchmark CSV.
 
-## Attribution and data handling
+## Data handling
 
-AUTHORS in the old GitHub package misspelled Akanksha Singh's given name. This release follows the conference author record. The publication package excludes personal correspondence, academic forms, row-level data, old models, notebooks with stored outputs and machine-specific environments. The separate acknowledgment file retains the original project credit.
+The GitHub release excludes personal correspondence, academic forms, individual customer records, legacy models, notebook outputs and local environments. See [project credits](ACKNOWLEDGMENTS.md) for attribution.
